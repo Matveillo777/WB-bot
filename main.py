@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import os
+import sys
 import time
 from collections import Counter
 from dataclasses import dataclass
@@ -231,7 +232,19 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def use_utf8_console() -> None:
+    # Windows consoles often default to cp1251; printing Cyrillic/emoji would
+    # raise UnicodeEncodeError. Telegram itself is always UTF-8 — this only
+    # makes the local stdout/stderr output safe on any platform.
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def main() -> None:
+    use_utf8_console()
     args = parse_args()
     config = load_config()
 
