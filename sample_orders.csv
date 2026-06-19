@@ -1,0 +1,9 @@
+order_date;article;product_name;status;price
+18-06-2026;ART-001;Носки;ordered;396,00
+18-06-2026;ART-001;Носки;ordered;396,00
+18-06-2026;ART-001;Носки;cancelled;396,00
+18-06-2026;ART-240;Футболка;ordered;1290,00
+18-06-2026;ART-240;Футболка;ordered;1290,00
+18-06-2026;ART-118;Платье;ordered;2450,00
+18-06-2026;ART-118;Платье;cancelled;2450,00
+18-06-2026;ART-077;Шорты;ordered;890,50
