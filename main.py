@@ -7,7 +7,7 @@ import sys
 import time
 from collections import Counter
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -65,7 +65,7 @@ def load_config() -> Config:
     )
 
 
-def yesterday_moscow() -> datetime.date:
+def yesterday_moscow() -> date:
     return (datetime.now(MOSCOW_TZ).date() - timedelta(days=1))
 
 
@@ -73,12 +73,10 @@ def request_with_retry(method: str, url: str, **kwargs: Any) -> requests.Respons
     for attempt in range(1, MAX_ATTEMPTS + 1):
         response = requests.request(method, url, **kwargs)
         if response.status_code in RETRYABLE_STATUS and attempt < MAX_ATTEMPTS:
-            retry_after = response.headers.get("Retry-After")
-            delay = (
-                float(retry_after)
-                if retry_after and retry_after.isdigit()
-                else min(60.0, 5.0 * 2 ** (attempt - 1))
-            )
+            try:
+                delay = float(response.headers.get("Retry-After", ""))
+            except ValueError:
+                delay = min(60.0, 5.0 * 2 ** (attempt - 1))
             print(f"WB/Telegram returned {response.status_code}, retrying in {delay:.0f}s...")
             time.sleep(delay)
             continue
@@ -89,7 +87,7 @@ def request_with_retry(method: str, url: str, **kwargs: Any) -> requests.Respons
     raise RuntimeError("unreachable: retry loop exited without returning")
 
 
-def fetch_orders_for_day(token: str, day: datetime.date) -> list[dict[str, Any]]:
+def fetch_orders_for_day(token: str, day: date) -> list[dict[str, Any]]:
     response = request_with_retry(
         "GET",
         WB_ORDERS_URL,
@@ -163,7 +161,7 @@ def normalize_order(order: dict[str, Any]) -> dict[str, str]:
     }
 
 
-def save_orders_csv(rows: list[dict[str, str]], output_dir: Path, day: datetime.date) -> Path:
+def save_orders_csv(rows: list[dict[str, str]], output_dir: Path, day: date) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     path = output_dir / f"orders_{day.isoformat()}.csv"
 
@@ -188,7 +186,7 @@ def plural_orders(count: int) -> str:
     return "заказов"
 
 
-def build_top_articles_message(rows: list[dict[str, str]], day: datetime.date) -> str:
+def build_top_articles_message(rows: list[dict[str, str]], day: date) -> str:
     counter = Counter(row["article"] for row in rows if row["article"])
     date_text = day.strftime("%d-%m-%Y")
 
